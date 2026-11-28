@@ -274,7 +274,11 @@ def __add_args_update(parser: argparse.ArgumentParser) -> None:
 
 
 def __add_args_install(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument('url', help='URL of external viewer.',)
+    parser.add_argument('url',
+                        help='URL or directory name of the external viewer.'
+                        ' If a directory name is set or the library directory'
+                        ' already exists, update the viewer. Otherwise,'
+                        ' install the viewer.',)
 
 
 def __add_args_help(parser: argparse.ArgumentParser) -> None:
