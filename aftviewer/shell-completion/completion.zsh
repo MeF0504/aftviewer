@@ -55,6 +55,12 @@ _aftviewer_cmp()
         return
     fi
 
+    # completion for shell_completion
+    if [[ $cmds[3] == "shell_completion" ]]; then
+        _values "shell" "--bash" "--zsh"
+        return
+    fi
+
     # completion for libinstall
     if [[ $cmds[3] == "libinstall" ]]; then
         _arguments "*:[installed libraries]:_aftviewer_libs"

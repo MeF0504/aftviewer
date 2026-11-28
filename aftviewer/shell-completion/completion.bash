@@ -13,6 +13,8 @@ _aftviewer_cmp()
         # select additional libs
         local libs="$(_get_aftviewer_types 'libs')"
         COMPREPLY=( $(compgen -W "$libs" -- "$cur") )
+    elif [[ ${prev} = "shell_completion" ]]; then
+        COMPREPLY=( $(compgen -W "--bash --zsh" -- "$cur") )
     elif [[ "${cur:0:1}" = "-" ]]; then
         COMPREPLY=( $(compgen -W "$opts" -- "$cur") )
     elif [[ "${prev}" = "-h" ]]; then
