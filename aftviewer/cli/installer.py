@@ -4,7 +4,6 @@ from __future__ import annotations
 import os
 import shutil
 import argparse
-import tempfile
 import subprocess
 from pathlib import Path
 from importlib import import_module
@@ -14,15 +13,6 @@ from types import FunctionType
 from ..core import GLOBAL_CONF, print_error, print_warning, __add_lib2path
 
 logger = getLogger(GLOBAL_CONF.logname)
-
-
-def closing(dst_path: Path):
-    os.remove(dst_path)
-
-
-def rmtmp(tmpdir: None | tempfile.TemporaryDirectory):
-    if tmpdir is not None:
-        tmpdir.cleanup()
 
 
 def install_viewer(args: argparse.Namespace) -> int:
