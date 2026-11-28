@@ -7,7 +7,13 @@ _aftviewer_cmp()
     prev=${COMP_WORDS[${COMP_CWORD}-1]}
 
     local opts="-h -V -t -iv -o -p -v -k -i -c --encoding"
-    if [[ "${cur:0:1}" = "-" ]]; then
+    if [[ "${prev}" = "help" ]]; then
+        COMPREPLY=( $(compgen -W "-t -s" -- "$cur") )
+    elif [[ "${prev}" = "libinstall" ]]; then
+        # select additional libs
+        local libs="$(_get_aftviewer_types 'libs')"
+        COMPREPLY=( $(compgen -W "$libs" -- "$cur") )
+    elif [[ "${cur:0:1}" = "-" ]]; then
         COMPREPLY=( $(compgen -W "$opts" -- "$cur") )
     elif [[ "${prev}" = "-h" ]]; then
         # show help
@@ -24,6 +30,10 @@ _aftviewer_cmp()
         # select image viewer
         local image_viewer="$(_get_aftviewer_types 'image_viewer')"
         COMPREPLY=( $(compgen -W "$image_viewer" -- "$cur") )
+    elif [[ "${prev}" = "-s" ]]; then
+        # for help subcmd
+        local subcmds="$(_get_aftviewer_types 'subcmds')"
+        COMPREPLY=( $(compgen -W "$subcmds" -- "$cur") )
     else
         # select file
         compopt -o filenames

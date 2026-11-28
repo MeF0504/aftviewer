@@ -26,6 +26,41 @@ _aftviewer_cmp()
         fi
     fi
 
+    # completion for help
+    if [[ $cmds[3] == "help" ]]; then
+        _arguments '3: :->arg1' '4: :->arg2'
+        case "$state" in
+            arg1)
+                _values $state '-t' '--type' '-s' '--subcmd'
+                ;;
+            arg2)
+                case $cmds[4] in
+                    "-t" )
+                        _values $state $(_get_aftviewer_types 'type')
+                        ;;
+                    "--type" )
+                        _values $state $(_get_aftviewer_types 'type')
+                        ;;
+                    "-s" )
+                        _values $state $(_get_aftviewer_types 'subcmds')
+                        ;;
+                    "--subcmd" )
+                        _values $state $(_get_aftviewer_types 'subcmds')
+                        ;;
+                    *)
+                        _files
+                        ;;
+                esac
+        esac
+        return
+    fi
+
+    # completion for libinstall
+    if [[ $cmds[3] == "libinstall" ]]; then
+        _arguments "*:[installed libraries]:_aftviewer_libs"
+        return
+    fi
+
     _arguments \
         '(- *)'{-h,--help}'[show help]' \
         '(- *)'{-V,--version}'[show version information]' \
@@ -44,20 +79,23 @@ _aftviewer_cmp()
 
 _aftviewer_subcmds()
 {
-    _values 'subcmds' \
-        $(_get_aftviewer_types 'subcmds')
+    _values 'subcmds' $(_get_aftviewer_types 'subcmds')
 }
 
 _aftviewer_types()
 {
-    _values 'types' \
-        $(_get_aftviewer_types 'type')
+    _values 'types' $(_get_aftviewer_types 'type')
 }
 
 _aftviewer_iv()
 {
-    _values 'image viewer' \
-        $(_get_aftviewer_types 'image_viewer')
+    _values 'image viewer' $(_get_aftviewer_types 'image_viewer')
 }
+
+_aftviewer_libs()
+{
+    _values 'libs' $(_get_aftviewer_types 'libs')
+}
+
 compdef _aftviewer_cmp aftviewer
 # aftviewer completion end
