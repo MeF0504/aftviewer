@@ -5,8 +5,8 @@ from unittest.mock import patch
 import pytest
 
 from aftviewer.cli import (main, get_args, show_opts, set_shell_comp, update,
-                           update_packages, get_parser_arg,
-                           install_viewer, add_args_install)
+                           update_packages, get_parser_arg, install_viewer)
+from aftviewer.core import helpmsg as hm
 from aftviewer.cli.get_types import main as get_types
 from . import FTs
 
@@ -57,6 +57,6 @@ def test_update():
 
 def test_installer():
     parser = argparse.ArgumentParser(**get_parser_arg())
-    add_args_install(parser)
+    hm.__add_args_install(parser)
     args = parser.parse_args(['https://github.com/MeF0504/aftviewer-viewer-util.git'])
     install_viewer(args)

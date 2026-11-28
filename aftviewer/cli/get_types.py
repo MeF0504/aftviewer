@@ -23,3 +23,6 @@ def main():
         print(' '.join(none_iv+mod_iv+cmd_iv))
     elif sys.argv[1] == 'subcmds':
         print(' '.join(__subcmds))
+    elif sys.argv[1] == 'libs':
+        fys = [fy.name for fy in (GLOBAL_CONF.conf_dir/'.lib/exlibs').glob('*') if fy.is_dir()]
+        print(' '.join(fys))

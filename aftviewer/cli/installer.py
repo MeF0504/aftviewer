@@ -4,7 +4,6 @@ from __future__ import annotations
 import os
 import shutil
 import argparse
-import tempfile
 import subprocess
 from pathlib import Path
 from importlib import import_module
@@ -16,19 +15,14 @@ from ..core import GLOBAL_CONF, print_error, print_warning, __add_lib2path
 logger = getLogger(GLOBAL_CONF.logname)
 
 
-def closing(dst_path: Path):
-    os.remove(dst_path)
-
-
-def rmtmp(tmpdir: None | tempfile.TemporaryDirectory):
-    if tmpdir is not None:
-        tmpdir.cleanup()
-
-
 def install_viewer(args: argparse.Namespace) -> int:
-    url = args.url
-    name = os.path.basename(url)
-    name = os.path.splitext(name)[0]
+    url: str | None = None
+    if args.url.startswith('http'):
+        url = args.url
+        name = os.path.basename(url)
+        name = os.path.splitext(name)[0]
+    else:
+        name = args.url
     libdir = GLOBAL_CONF.conf_dir/'.lib/exlibs'/name
     if libdir.is_dir():
         print(f'{name} already exists. Update the library.')
@@ -36,7 +30,7 @@ def install_viewer(args: argparse.Namespace) -> int:
         if retcode != 0:
             print_error(f'Failed to update {name}.')
             return retcode
-    else:
+    elif url is not None:
         logger.info(f'make dir: {libdir}')
         libdir.mkdir(parents=True)
         __add_lib2path(str(libdir))
@@ -47,8 +41,11 @@ def install_viewer(args: argparse.Namespace) -> int:
             logger.error(f'remove {libdir}')
             shutil.rmtree(libdir)
             return cmdres.returncode
+    else:
+        print_error(f'Library "{name}" is not found. Do nothing.')
+        return 2
 
-    print('checking viewers.')
+    print('checking viewers...')
     res = 0
     for fy in libdir.glob('viewers/*.py'):
         res += check_viewer(fy.name[:-3])  # remove ".py"
