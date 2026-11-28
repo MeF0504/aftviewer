@@ -257,13 +257,13 @@ def show_help(args: Args) -> int:
             description = 'Show the detailed help and available options for the filetype (-t) or subcommand (-s).'
         elif args.help_subcmd == 'update':
             add_args = hm.__add_args_type
-            description = 'Run the update of this software. If TYPE is specified, install/update the packages required in the TYPE.'
+            description = 'Run the update for this software. If TYPE is specified, install/update the packages required for TYPE.'
         elif args.help_subcmd == 'libinstall':
             add_args = hm.__add_args_install
             description = 'Install/update additional viewers/image viewers.'
         elif args.help_subcmd == 'config_list':
             add_args = hm.__add_args_type
-            description = 'Show the current optional configuration. If TYPE is specified, show the configuration for the TYPE.'
+            description = 'Show the current optional configuration. If TYPE is specified, show the configuration for that TYPE.'
         elif args.help_subcmd == 'version':
             add_args = None
             description = 'Show detailed version information.'
