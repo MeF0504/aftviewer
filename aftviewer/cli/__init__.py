@@ -227,8 +227,14 @@ def show_version():
 
 
 def show_help(args: Args) -> int:
+    help_desc = 'Show the detailed help and available options for the filetype (-t) or subcommand (-s).'
+    types = list(GLOBAL_CONF.types.keys())
+    types.sort()
+    help_epi = f'available types: {", ".join(types)};  '
+    help_epi += f' available subcommands: {", ".join(__subcmds)}.'
+
     show_type = args_chk(args, 'type')
-    show_subcmd = hasattr(args, 'help_subcmd') and args.help_subcmd is not None
+    show_subcmd = hasattr(args, 'sub_cmd') and args.sub_cmd is not None
     if show_type and show_subcmd:
         print('--type and --subcmd cannot be used together.')
         return 2
@@ -245,43 +251,51 @@ def show_help(args: Args) -> int:
                 print("this type does not support showing help.")
             return 0
     elif show_subcmd:
-        prog = f'aftviewer - {args.help_subcmd}'
+        prog = f'aftviewer - {args.sub_cmd}'
         description = ''
+        epilog = None
         add_args = None
-        if args.help_subcmd not in __subcmds:
+        if args.sub_cmd not in __subcmds:
             print('incorrect subcommand.'
                   f' Please choose from {", ".join(__subcmds)}.')
             return 2
-        elif args.help_subcmd == 'help':
+        elif args.sub_cmd == 'help':
             add_args = hm.__add_args_help2
-            description = 'Show the detailed help and available options for the filetype (-t) or subcommand (-s).'
-        elif args.help_subcmd == 'update':
+            description = help_desc
+            epilog = help_epi
+        elif args.sub_cmd == 'update':
             add_args = hm.__add_args_type
             description = 'Run the update for this software. If TYPE is specified, install/update the packages required for TYPE.'
-        elif args.help_subcmd == 'libinstall':
+        elif args.sub_cmd == 'libinstall':
             add_args = hm.__add_args_install
             description = 'Install/update additional viewers/image viewers.'
-        elif args.help_subcmd == 'config_list':
+        elif args.sub_cmd == 'config_list':
             add_args = hm.__add_args_type
             description = 'Show the current optional configuration. If TYPE is specified, show the configuration for that TYPE.'
-        elif args.help_subcmd == 'version':
+        elif args.sub_cmd == 'version':
             add_args = None
             description = 'Show detailed version information.'
-        elif args.help_subcmd == 'shell_completion':
+        elif args.sub_cmd == 'shell_completion':
             add_args = hm.__add_args_shell_cmp
             description = 'Show the completion script for bash/zsh. Please use redirection, e.g., `aftviewer - shell_completion --SHELL >> SHELLrc`.'
         else:
             print('The help message for this subcommand is not prepared yet.')
             return 0
         parser = argparse.ArgumentParser(description=description,
-                                         prog=prog, add_help=False)
+                                         prog=prog, epilog=epilog,
+                                         add_help=False)
         if add_args is not None:
             add_args(parser)
         print(parser.format_help())
         return 0
     else:
-        print('please set --type or --subcmd to see the detailed help.')
-        return 2
+        prog = 'aftviewer - help'
+        parser = argparse.ArgumentParser(description=help_desc,
+                                         prog=prog, epilog=help_epi,
+                                         add_help=False)
+        hm.__add_args_help2(parser)
+        print(parser.format_help())
+        return 0
 
 
 def run_subcmd(args: Args) -> int:
