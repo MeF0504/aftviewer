@@ -282,7 +282,7 @@ def __add_args_install(parser: argparse.ArgumentParser) -> None:
 
 
 def __add_args_help(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument('-s', '--subcmd', dest='help_subcmd',
+    parser.add_argument('-s', '--subcmd', dest='sub_cmd',
                         help='specify the subcommand to see the help.')
 
 
