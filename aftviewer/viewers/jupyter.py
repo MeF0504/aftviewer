@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import os
 import sys
+import re
 import json
 import base64
 import tempfile
 from pathlib import Path
 from logging import getLogger
-from typing import Any
+from typing import Any, TextIO
 
 from .. import (GLOBAL_CONF, Args, args_chk, cprint, show_image_file,
                 print_error, get_config, get_col, help_template,
@@ -26,6 +27,21 @@ else:
 
 logger = getLogger(GLOBAL_CONF.logname)
 logger.info(f'use_pygments: {use_pygments}')
+
+
+HEADING = re.compile(r" {0,3}#{1,6}(?:[ \t]+|$)")
+BULLET = re.compile(r"[ \t]*[-*+][ \t]+")
+NUMBERED = re.compile(r"[ \t]*\d+[.)][ \t]+")
+IMAGE = re.compile(r"!\[[^\]]*\]\([^)]+\)")
+
+
+def make_tmppng(tmpdir: tempfile.TemporaryDirectory, cnt: str) -> str:
+    tmpfile = f'{tmpdir.name}/out-{cnt}.png'
+    add_idx = 0
+    while Path(tmpfile).is_file():
+        tmpfile = f'{tmpdir.name}/out-{cnt}_{add_idx}.png'
+        add_idx += 1
+    return tmpfile
 
 
 def show_output(output: dict[str, Any], args: Args, cnt: str,
@@ -51,11 +67,7 @@ def show_output(output: dict[str, Any], args: Args, cnt: str,
                     continue
                 img_code = out_data['image/png']
                 img_bin = base64.b64decode(img_code.encode())
-                tmpfile = f'{tmpdir.name}/out-{cnt}.png'
-                add_idx = 0
-                while Path(tmpfile).is_file():
-                    tmpfile = f'{tmpdir.name}/out-{cnt}_{add_idx}.png'
-                    add_idx += 1
+                tmpfile = make_tmppng(tmpdir, cnt)
                 with open(tmpfile, 'wb') as tmp:
                     tmp.write(img_bin)
                     ret = show_image_file(tmpfile, args, wait=False)
@@ -80,6 +92,84 @@ def syntax_text(text: str, out_obj, lexer: Lexer | None,
         return text
     else:
         return highlight(text, lexer, fmter)
+
+
+def markdown_format(mdline: str, file: None | TextIO,
+                    att: None | dict[str, dict[str, str]],
+                    args: Args, tmpdir: tempfile.TemporaryDirectory) -> str:
+    kind = None
+    if HEADING.match(mdline):
+        kind = 'heading'
+    elif BULLET.match(mdline):
+        kind = 'bullet'
+    elif NUMBERED.match(mdline):
+        kind = 'numbered'
+    # `kind` is not used yet.
+
+    img_res = [m for m in IMAGE.finditer(mdline)]
+    if img_res:
+        res = ''
+        st_idx = 0
+        for m in img_res:
+            res += mdline[st_idx:m.start()]
+            img_str = m.group(0)
+            re_title = re.search(r'\[[^\]]*\]', img_str)
+            if re_title is None:
+                logger.warning(f'failed to get image title: {img_str[:10]}')
+                res += mdline[m.start():m.end()]
+                st_idx = m.end()
+                continue
+            title = re_title.group(0)[1:-1]
+
+            re_data = re.search(r'\([^)]+\)', img_str)
+            if re_data is None:
+                logger.warning(f'failed to get image data: {img_str[:10]}')
+                res += mdline[m.start():m.end()]
+                st_idx = m.end()
+                continue
+            data = re_data.group(0)[1:-1]
+            if file == sys.stdout or file is None:
+                show_img(title, data, att, args, tmpdir)
+            res += f'![{title}]'
+            st_idx = m.end()
+        res += mdline[st_idx:]
+    else:
+        res = mdline
+    return res
+
+
+def show_img(title: str, data: str,
+             attachment: None | dict[str, dict[str, str]],
+             args: Args, tmpdir: tempfile.TemporaryDirectory) -> None:
+    if data.startswith('data:image/png'):
+        val = data[data.index(',')+1:]
+        tmpfile = make_tmppng(tmpdir, title[:-4])
+        with open(tmpfile, 'wb') as tmp:
+            img_bin = base64.b64decode(val.encode())
+            tmp.write(img_bin)
+            logger.info(f'save file at {tmp.name}')
+            show_image_file(tmpfile, args, wait=False)
+    elif data.startswith('attachment:'):
+        if attachment is None:
+            logger.warning('attachment is None?')
+            return
+        dname = data[data.index(':')+1:]
+        val = attachment.get(dname, None)
+        if val is None:
+            logger.warning(f'failed to get data from attachments: {dname}')
+            return
+        val2 = val.get('image/png', None)
+        if val2 is None:
+            logger.warning('image/png is not in the attachment.')
+            return
+        tmpfile = make_tmppng(tmpdir, title[:-4])
+        with open(tmpfile, 'wb') as tmp:
+            img_bin = base64.b64decode(val2.encode())
+            tmp.write(img_bin)
+            logger.info(f'save file at {tmp.name}')
+            show_image_file(tmpfile, args, wait=False)
+    elif Path(data).is_file():
+        show_image_file(data, args, wait=False)
 
 
 def add_args(parser):
@@ -213,7 +303,10 @@ def main(fpath: Path, args: Args) -> int:
             cprint(f'{header}markdown{num}',
                    fg=fgt, bg=bgt, file=outf)
             for instr in cell['source']:
-                print(f'{header}{instr}', end='', file=outf)
+                mdline = markdown_format(instr, outf,
+                                         cell.get('attachments', None),
+                                         args, tmpdir)
+                print(f'{header}{mdline}', end='', file=outf)
             print(file=outf)
         elif cell['cell_type'] == 'raw':
             cprint(f'{header}raw{num}',
